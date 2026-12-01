@@ -52,7 +52,8 @@ import com.kaan.melo.ui.components.*
 fun DownloadsScreen(
     modifier: Modifier,
     jobs: List<WorkInfo>,
-    onCancel: (WorkInfo) -> Unit
+    onCancel: (WorkInfo) -> Unit,
+    onRetry: (WorkInfo) -> Unit = {}
 ) {
     var historyFilter by remember { mutableStateOf("Tümü") }
     val active = jobs.filter { !it.state.isFinished }
