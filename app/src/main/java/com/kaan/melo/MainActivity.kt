@@ -57,6 +57,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kaan.melo.data.ArtworkResolver
 import com.kaan.melo.data.LibraryBackup
 import com.kaan.melo.ui.components.TrackArtwork
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.kaan.melo.data.local.DownloadedTrack
@@ -152,7 +157,9 @@ private fun MeloApp() {
         factory = remember(appContainer) { DownloadViewModelFactory(appContainer.workManager) }
     )
     val jobs by downloadViewModel.jobs.observeAsState(initial = emptyList())
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: "home"
     var showFullPlayer by remember { mutableStateOf(false) }
     var vehicleMode by remember { mutableStateOf(false) }
     val homeViewModel: HomeViewModel = viewModel()
@@ -280,17 +287,23 @@ private fun MeloApp() {
                 }
                 NavigationBar(containerColor = SurfaceDark) {
                 val tabs = listOf(
-                    "Keşfet" to Icons.Default.Explore,
-                    "İndirmeler" to Icons.Default.Download,
-                    "Kütüphane" to Icons.Default.LibraryMusic,
-                    "Ayarlar" to Icons.Default.Settings
+                    Triple("home", "Keşfet", Icons.Default.Explore),
+                    Triple("downloads", "İndirmeler", Icons.Default.Download),
+                    Triple("library", "Kütüphane", Icons.Default.LibraryMusic),
+                    Triple("settings", "Ayarlar", Icons.Default.Settings)
                 )
-                tabs.forEachIndexed { index, item ->
+                tabs.forEach { (route, label, icon) ->
                     NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { Icon(item.second, contentDescription = item.first) },
-                        label = { Text(item.first) },
+                        selected = currentRoute == route,
+                        onClick = {
+                            navController.navigate(route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(icon, contentDescription = label) },
+                        label = { Text(label) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Accent,
                             selectedTextColor = Accent,
@@ -329,8 +342,8 @@ private fun MeloApp() {
                 audioSessionId = audioSessionId,
                 onBack = { showFullPlayer = false }
             )
-        } else when (selectedTab) {
-            0 -> HomeScreen(
+        } else NavHost(navController = navController, startDestination = "home", modifier = Modifier.fillMaxSize()) {
+            composable("home") { HomeScreen(
                 modifier = Modifier.padding(padding),
                 link = homeState.link,
                 onLinkChange = { homeViewModel.onLinkChanged(it); message = null },
@@ -345,7 +358,7 @@ private fun MeloApp() {
                         DownloadScheduler.enqueue(context, track.url, track.title, track.artist)
                     }
                     message = "${homeState.playlistItems.size} parça indirme kuyruğuna eklendi."
-                    selectedTab = 1
+                    navController.navigate("downloads") { launchSingleTop = true }
                 },
                 onDownloadPlaylistTrack = { track ->
                     DownloadScheduler.enqueue(
@@ -355,7 +368,7 @@ private fun MeloApp() {
                         artist = track.artist
                     )
                     message = "${track.title} indirme kuyruğuna eklendi."
-                    selectedTab = 1
+                    navController.navigate("downloads") { launchSingleTop = true }
                 },
                 onDownload = {
                     DownloadScheduler.enqueue(
@@ -364,7 +377,7 @@ private fun MeloApp() {
                         title = if (homeState.source == com.kaan.melo.core.links.MusicSource.YOUTUBE) "Bilinmeyen parça" else homeState.title.ifBlank { homeState.link.substringAfterLast('/').substringBefore('?').ifBlank { "Durka parçası" } }
                     )
                     message = "İndirme kuyruğa eklendi. Durumunu İndirmeler sekmesinden takip edebilirsin."
-                    selectedTab = 1
+                    navController.navigate("downloads") { launchSingleTop = true }
                 },
                 onOpenSource = {
                     runCatching {
@@ -375,13 +388,13 @@ private fun MeloApp() {
                 },
                 message = message,
                 source = homeState.source
-            )
-            1 -> DownloadsScreen(
-                Modifier.padding(padding),
+            ) }
+            composable("downloads") { DownloadsScreen(
+                Modifier.fillMaxSize(),
                 jobs,
                 onCancel = { job -> downloadViewModel.cancel(job.id) }
-            )
-            2 -> LibraryScreen(
+            ) }
+            composable("library") { LibraryScreen(
                 modifier = Modifier.padding(padding),
                 tracks = tracks,
                 playingTrackId = playingTrackId,
@@ -408,8 +421,7 @@ private fun MeloApp() {
                         val selected = tracks.filter { it.id in ids }
                         if (playingTrackId != null && playingTrackId in ids) {
                             player?.stop()
-                            playingTrackId = null
-                            isPlaying = false
+                            playerViewModel.clearSelection()
                         }
                         coroutineScope.launch {
                             runCatching {
@@ -427,8 +439,7 @@ private fun MeloApp() {
                 onDelete = { track ->
                     if (playingTrackId == track.id) {
                         player?.stop()
-                        playingTrackId = null
-                        isPlaying = false
+                        playerViewModel.clearSelection()
                     }
                     coroutineScope.launch {
                         runCatching {
@@ -437,13 +448,13 @@ private fun MeloApp() {
                         }.onFailure { message = "Şarkı silinemedi. Tekrar deneyebilirsin." }
                     }
                 }
-            )
-            else -> SettingsScreen(
+            ) }
+            composable("settings") { SettingsScreen(
                 modifier = Modifier.padding(padding),
                 statusMessage = settingsStatus,
                 onExportBackup = { exportBackupLauncher.launch("durka-yedek.json") },
                 onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/json")) }
-            )
+            ) }
         }
     }
     if (showCreatePlaylist) {

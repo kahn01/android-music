@@ -61,6 +61,10 @@ class PlayerViewModel(private val repository: LibraryRepository) : ViewModel() {
         mutableState.update { it.copy(currentTrackId = trackId) }
     }
 
+    fun clearSelection() {
+        mutableState.update { it.copy(currentTrackId = null, isPlaying = false) }
+    }
+
     override fun onCleared() {
         boundPlayer?.removeListener(listener)
         boundPlayer = null
