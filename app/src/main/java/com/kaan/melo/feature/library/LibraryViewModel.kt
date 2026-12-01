@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.kaan.melo.data.LibraryRepository
 import com.kaan.melo.data.local.DownloadedTrack
 import com.kaan.melo.data.local.MusicPlaylist
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,16 +45,19 @@ class LibraryViewModel(private val repository: LibraryRepository) : ViewModel() 
         viewModelScope.launch { repository.deletePlaylist(playlistId) }
     }
 
+    /**
+     * Removes tracks from the library database only.
+     * Downloaded audio files are user data and must never be deleted by library actions.
+     */
     fun deleteTracks(tracks: List<DownloadedTrack>) {
         viewModelScope.launch(Dispatchers.IO) {
-            tracks.forEach { track -> runCatching { File(track.localPath).delete() } }
             repository.deleteTracks(tracks.map { it.id })
         }
     }
 
+    /** Removes a track's database entry without touching its audio file. */
     fun deleteTrack(track: DownloadedTrack) {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching { File(track.localPath).delete() }
             repository.deleteTrack(track.id)
         }
     }
