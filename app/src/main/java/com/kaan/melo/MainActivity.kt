@@ -46,6 +46,10 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.core.content.ContextCompat
 import androidx.core.app.ActivityCompat
+import com.kaan.melo.data.LibraryRepository
+import com.kaan.melo.feature.library.LibraryViewModel
+import com.kaan.melo.feature.library.LibraryViewModelFactory
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kaan.melo.data.ArtworkResolver
 import com.kaan.melo.data.LibraryBackup
 import com.kaan.melo.ui.components.TrackArtwork
@@ -132,7 +136,10 @@ private fun MeloApp() {
         )
         onDispose { MediaController.releaseFuture(controllerFuture) }
     }
-    val tracks by database.downloadedTrackDao().observeAll().collectAsState(initial = emptyList())
+    val libraryViewModel: LibraryViewModel = viewModel(
+        factory = remember(database) { LibraryViewModelFactory(LibraryRepository(database)) }
+    )
+    val tracks by libraryViewModel.tracks.collectAsState()
     val jobs by appContainer.workManager
         .getWorkInfosByTagLiveData(DownloadScheduler.TAG_DOWNLOAD)
         .observeAsState(initial = emptyList())
@@ -148,7 +155,7 @@ private fun MeloApp() {
     var playlistTitle by remember { mutableStateOf<String?>(null) }
     var playlistItems by remember { mutableStateOf<List<com.kaan.melo.download.YoutubePlaylistItem>>(emptyList()) }
     var resolvingPlaylist by remember { mutableStateOf(false) }
-    val playlists by database.playlistDao().observePlaylists().collectAsState(initial = emptyList())
+    val playlists by libraryViewModel.playlists.collectAsState()
     var selectedLibrarySection by remember { mutableStateOf("Şarkılar") }
     var libraryQuery by remember { mutableStateOf("") }
     var showCreatePlaylist by remember { mutableStateOf(false) }
