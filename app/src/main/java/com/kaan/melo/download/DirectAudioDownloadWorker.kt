@@ -10,6 +10,7 @@ import com.kaan.melo.data.local.MeloDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import timber.log.Timber
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -165,10 +166,12 @@ class DirectAudioDownloadWorker(
             )
             Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            Timber.d("Download cancelled")
             runCatching { tempFile?.delete() }
             runCatching { finalTarget?.delete() }
             throw cancelled
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Timber.e(error, "Download attempt failed; WorkManager will retry")
             runCatching { tempFile?.delete() }
             runCatching { finalTarget?.delete() }
             Result.retry()

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 data class HomeUiState(
     val link: String = "",
@@ -74,6 +75,7 @@ class HomeViewModel : ViewModel() {
                         )
                     }
                     .onFailure { error ->
+                        Timber.e(error, "Playlist resolution failed")
                         mutableState.update { it.copy(resolvingPlaylist = false) }
                         onMessage("Playlist çözümlenemedi: ${error.message ?: "YouTube geçici olarak yanıt vermedi."}")
                     }

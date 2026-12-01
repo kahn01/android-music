@@ -12,5 +12,6 @@ class DurkaApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
+        Timber.i("Durka application initialized")
     }
 }

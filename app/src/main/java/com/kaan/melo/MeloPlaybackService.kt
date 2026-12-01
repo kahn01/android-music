@@ -6,6 +6,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import timber.log.Timber
 
 /**
  * Owns the playback engine and MediaSession independently of the Activity.
@@ -17,6 +18,7 @@ class MeloPlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        Timber.i("Durka playback service created")
         val player = ExoPlayer.Builder(this)
             .setHandleAudioBecomingNoisy(true)
             .build()
@@ -48,6 +50,7 @@ class MeloPlaybackService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        Timber.i("Durka playback service destroyed")
         super.onDestroy()
     }
 }
