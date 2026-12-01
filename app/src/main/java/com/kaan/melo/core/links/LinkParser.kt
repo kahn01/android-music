@@ -10,7 +10,7 @@ object LinkParser {
     fun parse(raw: String): MusicSource? {
         val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase()
-        if (scheme != "https" && scheme != "http") return null
+        if (scheme != "https") return null
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
 
         return when {

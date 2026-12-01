@@ -52,7 +52,8 @@ import com.kaan.melo.ui.components.*
 fun DownloadsScreen(
     modifier: Modifier,
     jobs: List<WorkInfo>,
-    onCancel: (WorkInfo) -> Unit
+    onCancel: (WorkInfo) -> Unit,
+    onRetry: (WorkInfo) -> Unit = {}
 ) {
     var historyFilter by remember { mutableStateOf("Tümü") }
     val active = jobs.filter { !it.state.isFinished }
@@ -107,7 +108,7 @@ fun DownloadsScreen(
                                 Text(downloadArtist, color = Muted, fontSize = 11.sp, maxLines = 1)
                             }
                             Text(label, color = Muted, fontSize = 12.sp)
-                            job.outputData.getString("error")?.takeIf { it.isNotBlank() }?.let { error ->
+                            (job.progress.getString("error") ?: job.outputData.getString("error"))?.takeIf { it.isNotBlank() }?.let { error ->
                                 Text(error, color = Color(0xFFFF8A80), fontSize = 10.sp, maxLines = 2)
                             }
                             if (job.state == WorkInfo.State.RUNNING) {
@@ -120,6 +121,16 @@ fun DownloadsScreen(
                                     trackColor = Color(0xFF393344)
                                 )
                                 Text("$progress%", color = Muted, fontSize = 10.sp)
+                            }
+                        }
+                        if (job.state == WorkInfo.State.FAILED) {
+                            TextButton(
+                                onClick = { onRetry(job) },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Yeniden dene", modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(3.dp))
+                                Text("Tekrar dene", fontSize = 12.sp)
                             }
                         }
                         if (!job.state.isFinished) {

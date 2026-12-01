@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +33,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     statusMessage: String?,
     onExportBackup: () -> Unit,
-    onImportBackup: () -> Unit
+    onImportBackup: () -> Unit,
+    themeMode: String = "dark",
+    onThemeModeChange: (String) -> Unit = {}
 ) {
     Column(
         modifier.fillMaxSize().padding(20.dp),
@@ -39,6 +43,18 @@ fun SettingsScreen(
     ) {
         Text("Ayarlar", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("Durka ayarlarını ve çalma listelerini yönet.", color = Muted, fontSize = 13.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("Görünüm", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Uygulama temasını seç.", color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("system" to "Sistem", "dark" to "Koyu", "amoled" to "AMOLED").forEach { (value, label) ->
+                        FilterChip(selected = themeMode == value, onClick = { onThemeModeChange(value) }, label = { Text(label) })
+                    }
+                }
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text("Yedekleme", fontWeight = FontWeight.Bold, fontSize = 18.sp)

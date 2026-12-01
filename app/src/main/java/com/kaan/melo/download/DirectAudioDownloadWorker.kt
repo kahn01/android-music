@@ -10,6 +10,7 @@ import com.kaan.melo.data.local.MeloDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import timber.log.Timber
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -29,6 +30,7 @@ class DirectAudioDownloadWorker(
         setProgress(
             androidx.work.Data.Builder()
                 .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                 .putString(KEY_ARTIST, artist)
                 .putInt(KEY_PROGRESS, 0)
                 .build()
@@ -44,6 +46,7 @@ class DirectAudioDownloadWorker(
                 setProgress(
                     androidx.work.Data.Builder()
                         .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                         .putString(KEY_ARTIST, artist)
                         .putInt(KEY_PROGRESS, 0)
                         .build()
@@ -124,6 +127,7 @@ class DirectAudioDownloadWorker(
                                 setProgress(
                                     androidx.work.Data.Builder()
                                         .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                                         .putString(KEY_ARTIST, artist)
                                         .putInt(KEY_PROGRESS, progress)
                                         .build()
@@ -159,16 +163,29 @@ class DirectAudioDownloadWorker(
             setProgress(
                 androidx.work.Data.Builder()
                     .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                     .putString(KEY_ARTIST, artist)
                     .putInt(KEY_PROGRESS, 100)
                     .build()
             )
             Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            Timber.d("Download cancelled")
             runCatching { tempFile?.delete() }
             runCatching { finalTarget?.delete() }
             throw cancelled
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Timber.e(error, "Download attempt failed; WorkManager will retry")
+            runCatching {
+                setProgress(
+                    androidx.work.Data.Builder()
+                        .putString(KEY_TITLE, inputData.getString(KEY_TITLE))
+                        .putString(KEY_URL, sourceUrl)
+                        .putString(KEY_ARTIST, inputData.getString(KEY_ARTIST))
+                        .putString("error", error.message ?: "Bilinmeyen indirme hatası")
+                        .build()
+                )
+            }
             runCatching { tempFile?.delete() }
             runCatching { finalTarget?.delete() }
             Result.retry()

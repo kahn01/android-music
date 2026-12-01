@@ -33,6 +33,9 @@ fun FullPlayerScreen(
     isPlaying: Boolean,
     artworkUrl: String?,
     audioSessionId: Int,
+    sleepTimerMinutes: Int,
+    onSetSleepTimer: (Int) -> Unit,
+    onCancelSleepTimer: () -> Unit,
     onBack: () -> Unit
 ) {
     var position by remember { mutableLongStateOf(0L) }
@@ -43,7 +46,6 @@ fun FullPlayerScreen(
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showSleepDialog by remember { mutableStateOf(false) }
-    var sleepTimerMinutes by remember { mutableIntStateOf(0) }
     var showQueueDialog by remember { mutableStateOf(false) }
     var showEqualizerDialog by remember { mutableStateOf(false) }
     var queueItems by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
@@ -70,14 +72,6 @@ fun FullPlayerScreen(
                 (0 until active.mediaItemCount).mapNotNull { index -> runCatching { active.getMediaItemAt(index) }.getOrNull() }
             }.orEmpty()
             delay(600)
-        }
-    }
-
-    LaunchedEffect(sleepTimerMinutes, player) {
-        if (sleepTimerMinutes > 0) {
-            kotlinx.coroutines.delay(sleepTimerMinutes * 60_000L)
-            player?.pause()
-            sleepTimerMinutes = 0
         }
     }
 
@@ -127,7 +121,7 @@ fun FullPlayerScreen(
                     if (sleepTimerMinutes > 0) {
                         DropdownMenuItem(
                             text = { Text("Zamanlayıcıyı iptal et") },
-                            onClick = { sleepTimerMinutes = 0; showMoreMenu = false }
+                            onClick = { onCancelSleepTimer(); showMoreMenu = false }
                         )
                     }
                 }
@@ -301,7 +295,7 @@ fun FullPlayerScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(15, 30, 45, 60).forEach { minutes ->
                             TextButton(onClick = {
-                                sleepTimerMinutes = minutes
+                                onSetSleepTimer(minutes)
                                 showSleepDialog = false
                             }) { Text("$minutes") }
                         }

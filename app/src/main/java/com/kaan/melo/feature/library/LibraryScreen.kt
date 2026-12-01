@@ -43,6 +43,8 @@ fun LibraryScreen(
     onAddToPlaylist: (Long, Long) -> Unit,
     onDeletePlaylist: (Long) -> Unit,
     onPlay: (DownloadedTrack) -> Unit,
+    onImportLocalFiles: () -> Unit,
+    onShare: (DownloadedTrack) -> Unit,
     onDelete: (DownloadedTrack) -> Unit,
     onBulkDelete: (List<Long>) -> Unit,
     onRemoveFromPlaylist: (Long, Long) -> Unit
@@ -89,6 +91,9 @@ fun LibraryScreen(
             Column(Modifier.weight(1f)) {
                 Text("Kütüphanem", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text("${tracks.size} kayıtlı parça · ${storageText}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+            IconButton(onClick = onImportLocalFiles) {
+                Icon(Icons.Default.FolderOpen, "Dosya ekle", tint = Accent)
             }
             IconButton(onClick = { selectionMode = !selectionMode; selectedIds = emptySet() }) {
                 Icon(if (selectionMode) Icons.Default.Close else Icons.Default.Checklist, if (selectionMode) "Seçimi kapat" else "Çoklu seç", tint = Accent)
@@ -219,7 +224,7 @@ fun LibraryScreen(
                 else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(artists) { artist ->
                         val count = tracks.count { (it.artist?.takeIf(String::isNotBlank) ?: "Bilinmeyen sanatçı") == artist }
-                        Row(Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(14.dp)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable { onSectionChange("Şarkılar"); onLibraryQueryChange(artist) }.background(SurfaceDark, RoundedCornerShape(14.dp)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Person, null, tint = Accent)
                             Spacer(Modifier.width(12.dp))
                             Text(artist, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -266,6 +271,11 @@ fun LibraryScreen(
                             if (selectedPlaylistId != null) {
                                 IconButton(onClick = { onRemoveFromPlaylist(selectedPlaylistId, track.id) }) {
                                     Icon(Icons.Default.RemoveCircleOutline, "Listeden çıkar", tint = Muted)
+                                }
+                            }
+                            if (!selectionMode) {
+                                IconButton(onClick = { onShare(track) }) {
+                                    Icon(Icons.Default.Share, "Paylaş", tint = Muted)
                                 }
                             }
                             IconButton(onClick = { onPlay(track) }) {
