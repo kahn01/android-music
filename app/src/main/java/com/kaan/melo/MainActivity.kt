@@ -49,6 +49,8 @@ import androidx.core.app.ActivityCompat
 import com.kaan.melo.data.LibraryRepository
 import com.kaan.melo.feature.library.LibraryViewModel
 import com.kaan.melo.feature.library.LibraryViewModelFactory
+import com.kaan.melo.feature.downloads.DownloadViewModel
+import com.kaan.melo.feature.downloads.DownloadViewModelFactory
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kaan.melo.data.ArtworkResolver
 import com.kaan.melo.data.LibraryBackup
@@ -140,9 +142,10 @@ private fun MeloApp() {
         factory = remember(database) { LibraryViewModelFactory(LibraryRepository(database)) }
     )
     val tracks by libraryViewModel.tracks.collectAsState()
-    val jobs by appContainer.workManager
-        .getWorkInfosByTagLiveData(DownloadScheduler.TAG_DOWNLOAD)
-        .observeAsState(initial = emptyList())
+    val downloadViewModel: DownloadViewModel = viewModel(
+        factory = remember(appContainer) { DownloadViewModelFactory(appContainer.workManager) }
+    )
+    val jobs by downloadViewModel.jobs.observeAsState(initial = emptyList())
     var selectedTab by remember { mutableIntStateOf(0) }
     var showFullPlayer by remember { mutableStateOf(false) }
     var vehicleMode by remember { mutableStateOf(false) }
@@ -420,7 +423,7 @@ private fun MeloApp() {
             1 -> DownloadsScreen(
                 Modifier.padding(padding),
                 jobs,
-                onCancel = { job -> appContainer.workManager.cancelWorkById(job.id) }
+                onCancel = { job -> downloadViewModel.cancel(job.id) }
             )
             2 -> LibraryScreen(
                 modifier = Modifier.padding(padding),
