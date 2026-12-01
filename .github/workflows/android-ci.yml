@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "chore/**" ]
   pull_request:
     branches: [ main ]
 
@@ -15,11 +15,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Validate Gradle Wrapper
+        run: ./gradlew --version
       - name: Build debug APK
-        run: gradle :app:assembleDebug
+        run: ./gradlew :app:assembleDebug
       - name: Prepare release signing key
         env:
           DURKA_KEYSTORE_BASE64: ${{ secrets.DURKA_KEYSTORE_BASE64 }}
@@ -28,7 +27,7 @@ jobs:
             echo "$DURKA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/durka-release.jks"
           fi
       - name: Build release AAB
-        run: gradle :app:bundleRelease
+        run: ./gradlew :app:bundleRelease
         env:
           DURKA_STORE_FILE: ${{ runner.temp }}/durka-release.jks
           DURKA_STORE_PASSWORD: ${{ secrets.DURKA_STORE_PASSWORD }}

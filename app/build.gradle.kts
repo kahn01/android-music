@@ -32,8 +32,13 @@ android {
     }
     buildTypes {
         getByName("release") {
+            // Keep shrinking disabled until minified builds have dedicated device/regression coverage.
             isMinifyEnabled = false
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     buildFeatures { compose = true }
