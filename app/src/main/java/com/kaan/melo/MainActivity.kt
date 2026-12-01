@@ -388,30 +388,42 @@ private fun MeloApp() {
                 playlistItems = homeState.playlistItems,
                 resolvingPlaylist = homeState.resolvingPlaylist,
                 onDownloadAllPlaylist = {
-                    homeState.playlistItems.forEach { track ->
-                        DownloadScheduler.enqueue(context, track.url, track.title, track.artist)
+                    val playlistItems = homeState.playlistItems
+                    coroutineScope.launch {
+                        var queued = 0
+                        var alreadyQueued = 0
+                        playlistItems.forEach { track ->
+                            if (DownloadScheduler.enqueue(context, track.url, track.title, track.artist)) alreadyQueued++
+                            else queued++
+                        }
+                        message = if (alreadyQueued > 0) {
+                            "$queued yeni parça eklendi, $alreadyQueued parça zaten kuyruktaydı."
+                        } else "$queued parça indirme kuyruğuna eklendi."
+                        navController.navigate("downloads") { launchSingleTop = true }
                     }
-                    message = "${homeState.playlistItems.size} parça indirme kuyruğuna eklendi."
-                    navController.navigate("downloads") { launchSingleTop = true }
                 },
                 onDownloadPlaylistTrack = { track ->
-                    DownloadScheduler.enqueue(
-                        context = context,
-                        url = track.url,
-                        title = track.title,
-                        artist = track.artist
-                    )
-                    message = "${track.title} indirme kuyruğuna eklendi."
-                    navController.navigate("downloads") { launchSingleTop = true }
+                    coroutineScope.launch {
+                        val duplicate = DownloadScheduler.enqueue(
+                            context = context,
+                            url = track.url,
+                            title = track.title,
+                            artist = track.artist
+                        )
+                        message = if (duplicate) "Bu parça zaten indirme kuyruğunda." else "${track.title} indirme kuyruğuna eklendi."
+                        navController.navigate("downloads") { launchSingleTop = true }
+                    }
                 },
                 onDownload = {
-                    DownloadScheduler.enqueue(
-                        context = context,
-                        url = homeState.link.trim(),
-                        title = if (homeState.source == com.kaan.melo.core.links.MusicSource.YOUTUBE) "Bilinmeyen parça" else homeState.title.ifBlank { homeState.link.substringAfterLast('/').substringBefore('?').ifBlank { "Durka parçası" } }
-                    )
-                    message = "İndirme kuyruğa eklendi. Durumunu İndirmeler sekmesinden takip edebilirsin."
-                    navController.navigate("downloads") { launchSingleTop = true }
+                    coroutineScope.launch {
+                        val duplicate = DownloadScheduler.enqueue(
+                            context = context,
+                            url = homeState.link.trim(),
+                            title = if (homeState.source == com.kaan.melo.core.links.MusicSource.YOUTUBE) "Bilinmeyen parça" else homeState.title.ifBlank { homeState.link.substringAfterLast('/').substringBefore('?').ifBlank { "Durka parçası" } }
+                        )
+                        message = if (duplicate) "Bu bağlantı zaten indirme kuyruğunda." else "İndirme kuyruğa eklendi. Durumunu İndirmeler sekmesinden takip edebilirsin."
+                        navController.navigate("downloads") { launchSingleTop = true }
+                    }
                 },
                 onOpenSource = {
                     runCatching {

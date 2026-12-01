@@ -107,7 +107,7 @@ fun DownloadsScreen(
                                 Text(downloadArtist, color = Muted, fontSize = 11.sp, maxLines = 1)
                             }
                             Text(label, color = Muted, fontSize = 12.sp)
-                            job.outputData.getString("error")?.takeIf { it.isNotBlank() }?.let { error ->
+                            (job.progress.getString("error") ?: job.outputData.getString("error"))?.takeIf { it.isNotBlank() }?.let { error ->
                                 Text(error, color = Color(0xFFFF8A80), fontSize = 10.sp, maxLines = 2)
                             }
                             if (job.state == WorkInfo.State.RUNNING) {

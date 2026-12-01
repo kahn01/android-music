@@ -10,16 +10,30 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object DownloadScheduler {
     const val TAG_DOWNLOAD = "melo-download"
 
-    fun enqueue(
+    /**
+     * Returns true when an unfinished work item already exists for this URL.
+     * KEEP remains the final race-safe guard against duplicate unique work.
+     */
+    suspend fun enqueue(
         context: Context,
         url: String,
         title: String,
         artist: String? = null
-    ) {
+    ): Boolean = withContext(Dispatchers.IO) {
+        val workManager = WorkManager.getInstance(context.applicationContext)
+        val workName = uniqueWorkName(url)
+        val alreadyActive = runCatching {
+            workManager.getWorkInfosForUniqueWork(workName)
+                .get(5, TimeUnit.SECONDS)
+                .any { !it.state.isFinished }
+        }.getOrDefault(false)
+
         val data = Data.Builder()
             .putString(DirectAudioDownloadWorker.KEY_URL, url)
             .putString(DirectAudioDownloadWorker.KEY_TITLE, title)
@@ -37,11 +51,8 @@ object DownloadScheduler {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
 
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            uniqueWorkName(url),
-            ExistingWorkPolicy.KEEP,
-            request
-        )
+        workManager.enqueueUniqueWork(workName, ExistingWorkPolicy.KEEP, request)
+        alreadyActive
     }
 
     /** Stable, deterministic unique-work key. Kept pure so it can be unit tested. */
