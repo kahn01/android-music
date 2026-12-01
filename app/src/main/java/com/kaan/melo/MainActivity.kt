@@ -174,8 +174,8 @@ private fun MeloApp() {
     LaunchedEffect(selectedPlaylistId) {
         val id = selectedPlaylistId
         if (id == null) selectedPlaylistTrackIds = emptySet()
-        else database.playlistDao().observePlaylistTracks(id).collect { rows ->
-            selectedPlaylistTrackIds = rows.map { it.trackId }.toSet()
+        else libraryViewModel.observePlaylistTrackIds(id).collect { ids ->
+            selectedPlaylistTrackIds = ids
         }
     }
 
@@ -185,7 +185,7 @@ private fun MeloApp() {
                 val artwork = withContext(Dispatchers.IO) {
                     runCatching { ArtworkResolver.findArtwork(track.title, track.artist) }.getOrNull()
                 }
-                if (!artwork.isNullOrBlank()) database.downloadedTrackDao().updateArtwork(track.id, artwork)
+                if (!artwork.isNullOrBlank()) libraryViewModel.updateArtwork(track.id, artwork)
             }
     }
 
@@ -202,7 +202,7 @@ private fun MeloApp() {
         val activePlayer = player ?: return
         if (!File(track.localPath).isFile) {
             coroutineScope.launch {
-                runCatching { database.downloadedTrackDao().deleteById(track.id) }
+                libraryViewModel.removeMissingTrack(track.id)
             }
             message = "Bu şarkının dosyası bulunamadı; kütüphaneden kaldırıldı."
             return
@@ -407,10 +407,10 @@ private fun MeloApp() {
                 onSelectPlaylist = { selectedPlaylistId = it },
                 onCreatePlaylistClick = { showCreatePlaylist = true },
                 onAddToPlaylist = { playlistId, trackId ->
-                    coroutineScope.launch { database.playlistDao().addTrack(com.kaan.melo.data.local.PlaylistTrack(playlistId, trackId)) }
+                    libraryViewModel.addTrackToPlaylist(playlistId, trackId)
                 },
                 onDeletePlaylist = { id ->
-                    coroutineScope.launch { database.playlistDao().deletePlaylist(id) }
+                    libraryViewModel.deletePlaylist(id)
                     if (selectedPlaylistId == id) selectedPlaylistId = null
                 },
                 onPlay = ::playTrack,
@@ -421,30 +421,18 @@ private fun MeloApp() {
                             player?.stop()
                             playerViewModel.clearSelection()
                         }
-                        coroutineScope.launch {
-                            runCatching {
-                                withContext(Dispatchers.IO) {
-                                    selected.forEach { track -> runCatching { File(track.localPath).delete() } }
-                                }
-                                database.downloadedTrackDao().deleteByIds(ids)
-                            }.onFailure { message = "Bazı parçalar silinemedi. Tekrar deneyebilirsin." }
-                        }
+                        libraryViewModel.deleteTracks(selected)
                     }
                 },
                 onRemoveFromPlaylist = { playlistId, trackId ->
-                    coroutineScope.launch { database.playlistDao().removeTrack(playlistId, trackId) }
+                    libraryViewModel.removeTrackFromPlaylist(playlistId, trackId)
                 },
                 onDelete = { track ->
                     if (playingTrackId == track.id) {
                         player?.stop()
                         playerViewModel.clearSelection()
                     }
-                    coroutineScope.launch {
-                        runCatching {
-                            withContext(Dispatchers.IO) { runCatching { File(track.localPath).delete() } }
-                            database.downloadedTrackDao().deleteById(track.id)
-                        }.onFailure { message = "Şarkı silinemedi. Tekrar deneyebilirsin." }
-                    }
+                    libraryViewModel.deleteTrack(track)
                 }
             ) }
             composable("settings") { SettingsScreen(
@@ -471,9 +459,7 @@ private fun MeloApp() {
             confirmButton = {
                 TextButton(onClick = {
                     val name = newPlaylistName.trim()
-                    if (name.isNotEmpty()) coroutineScope.launch {
-                        database.playlistDao().create(com.kaan.melo.data.local.MusicPlaylist(name = name))
-                    }
+                    if (name.isNotEmpty()) libraryViewModel.createPlaylist(name)
                     showCreatePlaylist = false
                     newPlaylistName = ""
                 }) { Text("Oluştur") }
