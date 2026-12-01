@@ -28,13 +28,6 @@ jobs:
         run: ./gradlew :app:assembleDebug
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest
-      - name: Export Room schema (temporary)
-        run: |
-          find app/schemas -type f -name '*.json' -print
-          for file in $(find app/schemas -type f -name '*.json'); do
-            echo "SCHEMA_PATH:$file"
-            base64 -w0 "$file" | fold -w 3000 | sed 's/^/SCHEMA_B64:/'
-          done
       - name: Package APK
         run: |
           mkdir -p artifacts

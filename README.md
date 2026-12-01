@@ -12,8 +12,12 @@ Durka, Android için geliştirilmiş çevrimdışı müzik kütüphanesi ve yere
 - **İndirme kuyruğu:** WorkManager ile arka plan indirmeleri, parça adı/sanatçı bilgisi, ilerleme yüzdesi ve devam eden işi iptal etme.
 - **Toplu playlist kuyruğu:** Listelenen parçaları topluca indirme kuyruğuna ekleme.
 - **Yerel çalma listeleri:** Liste oluşturma, şarkı ekleme, listeyi görüntüleme ve silme.
+- **Dosya içe aktarma ve paylaşma:** Android dosya seçicisinden yerel sesleri kütüphaneye kopyalama; şarkıları güvenli içerik URI'siyle paylaşma.
+- **Kütüphane araçları:** Sanatçıya göre filtreleme, çoklu seçim, toplu silme, arama ve dinleme geçmişi.
+- **İndirme güvenilirliği:** Yinelenen URL uyarısı, retry durumunda hata metni ve iptal/temizlik.
+- **Oynatıcı kontrolleri:** Shuffle, Repeat, EQ, kuyruk düzenleme ve ekran kapansa da çalışan uyku zamanlayıcısı.
 - **Kaynak tanıma:** YouTube, Spotify, Deezer ve doğrudan ses dosyası bağlantılarını tanıma.
-- **Equalizer, araç modu ve playlist/ayar yedekleme.**
+- **Equalizer, araç modu, immersive araç görünümü ve playlist/ayar yedekleme.**
 
 ## Kaynak ve kullanım sınırları
 
@@ -35,12 +39,14 @@ Bağlantı tanıma, her platformdan ses akışı çıkarıldığı anlamına gel
 ```
 app/src/main/java/com/kaan/melo/
 ├── core/                  # Bağlantı ve ortak altyapı
-├── data/local/            # Room veritabanı ve DAO'lar
+├── data/local/            # Room veritabanı, DAO'lar ve şema geçmişi
+├── data/                  # Repository, yedekleme ve yerel dosya içe aktarma
+├── core/di/               # Uygulama bağımlılık container'ı
 ├── download/              # İndirme kuyruğu ve kaynak çözümleme
-├── feature/               # Compose ekranları
-├── player/                # Oynatıcı arayüzü
+├── feature/               # Compose ekranları ve ViewModel'ler
+├── player/                # Oynatıcı arayüzü ve PlayerViewModel
 ├── ui/components/         # Paylaşılan Compose bileşenleri
-├── MainActivity.kt        # Mevcut uygulama kabuğu
+├── MainActivity.kt        # Ekran kabuğu ve Navigation Compose
 └── MeloPlaybackService.kt # Media3 oynatma servisi
 ```
 
@@ -66,10 +72,9 @@ APK çıktısı: `app/build/outputs/apk/debug/app-debug.apk`
 - Yedek dosyası playlist/ayar bilgisini içerir; ses dosyalarını içermez.
 - Release küçültme (R8) ayrı cihaz/regresyon testleri tamamlanana kadar kapalıdır; kurallar `app/proguard-rules.pro` dosyasındadır.
 
-## Geliştirme planı
+## Doğrulama durumu
 
-1. Proje altyapısı ve tekrarlanabilir derleme
-2. ViewModel/Repository mimarisine kademeli geçiş
-3. Test altyapısı ve migration testleri
-4. Oynatıcı ve kütüphane iyileştirmeleri
-5. Performans, güvenlik ve gerçek cihaz doğrulaması
+- Gradle 8.9 Wrapper ve CI wrapper checksum doğrulaması etkin.
+- Debug APK ve Room schema export CI üzerinde derleniyor.
+- LinkParser, DownloadScheduler, Room DAO ve 1 → 3 migration testleri mevcut.
+- Gerçek Android cihazında pil, Bluetooth, araç modu ve uzun süreli arka plan oynatma testleri ayrıca yapılmalıdır.

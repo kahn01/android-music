@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.core.content.ContextCompat
@@ -52,7 +53,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import android.app.Activity
 import android.widget.Toast
 import com.kaan.melo.data.LocalAudioImporter
-import com.kaan.melo.data.LibraryRepository
 import com.kaan.melo.feature.library.LibraryViewModel
 import com.kaan.melo.feature.library.LibraryViewModelFactory
 import com.kaan.melo.feature.home.HomeViewModel
@@ -165,11 +165,11 @@ private fun MeloApp() {
         onDispose { MediaController.releaseFuture(controllerFuture) }
     }
     val libraryViewModel: LibraryViewModel = viewModel(
-        factory = remember(database) { LibraryViewModelFactory(LibraryRepository(database)) }
+        factory = remember(database) { LibraryViewModelFactory(appContainer.libraryRepository) }
     )
     val tracks by libraryViewModel.tracks.collectAsState()
     val playerViewModel: PlayerViewModel = viewModel(
-        factory = remember(database) { PlayerViewModelFactory(LibraryRepository(database)) }
+        factory = remember(database) { PlayerViewModelFactory(appContainer.libraryRepository) }
     )
     val playerUiState by playerViewModel.uiState.collectAsState()
     val playingTrackId = playerUiState.currentTrackId
@@ -307,6 +307,26 @@ private fun MeloApp() {
                         Column(Modifier.weight(1f)) {
                             Text(currentTrack.title, fontWeight = FontWeight.SemiBold, maxLines = 1, fontSize = 13.sp)
                             Text(currentTrack.artist ?: "Bilinmeyen sanatçı", color = Muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                        IconButton(onClick = {
+                            player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+                        }) {
+                            Icon(Icons.Default.Shuffle, "Karıştır", tint = if (player?.shuffleModeEnabled == true) Accent else Muted)
+                        }
+                        IconButton(onClick = {
+                            player?.let {
+                                it.repeatMode = when (it.repeatMode) {
+                                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                    else -> Player.REPEAT_MODE_OFF
+                                }
+                            }
+                        }) {
+                            Icon(
+                                if (player?.repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                                "Tekrar",
+                                tint = if (player?.repeatMode != Player.REPEAT_MODE_OFF) Accent else Muted
+                            )
                         }
                         IconButton(onClick = { player?.let { if (it.isPlaying) it.pause() else it.play() } }) {
                             Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Oynat/Duraklat", tint = Accent)

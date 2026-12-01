@@ -23,6 +23,7 @@ class MeloPlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
             .apply {
+                setPauseAtEndOfMediaItems(false)
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
