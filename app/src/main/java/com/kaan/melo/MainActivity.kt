@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
@@ -77,15 +78,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal val Background = Color(0xFF09090F)
-internal val SurfaceDark = Color(0xFF171722)
-internal val Accent = Color(0xFF9B7BFF)
-internal val Muted = Color(0xFF9291A3)
+internal var Background = Color(0xFF09090F)
+internal var SurfaceDark = Color(0xFF171722)
+internal var Accent = Color(0xFF9B7BFF)
+internal var Muted = Color(0xFF9291A3)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MeloTheme { MeloApp() } }
+        val preferences = getSharedPreferences("durka_settings", MODE_PRIVATE)
+        setContent {
+            var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "dark") ?: "dark") }
+            MeloTheme(themeMode) { MeloApp(themeMode = themeMode, onThemeModeChange = { selected ->
+                themeMode = selected
+                preferences.edit().putString("theme_mode", selected).apply()
+            }) }
+        }
     }
 }
 
