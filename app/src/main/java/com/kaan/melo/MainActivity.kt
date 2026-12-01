@@ -48,6 +48,7 @@ import androidx.core.app.ActivityCompat
 import com.kaan.melo.data.LibraryRepository
 import com.kaan.melo.feature.library.LibraryViewModel
 import com.kaan.melo.feature.library.LibraryViewModelFactory
+import com.kaan.melo.feature.home.HomeViewModel
 import com.kaan.melo.feature.downloads.DownloadViewModel
 import com.kaan.melo.feature.downloads.DownloadViewModelFactory
 import com.kaan.melo.player.PlayerViewModel
@@ -58,8 +59,6 @@ import com.kaan.melo.data.LibraryBackup
 import com.kaan.melo.ui.components.TrackArtwork
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import com.kaan.melo.core.links.LinkParser
-import com.kaan.melo.core.links.MusicSource
 import com.kaan.melo.data.local.DownloadedTrack
 import com.kaan.melo.data.local.MeloDatabase
 import com.kaan.melo.download.DownloadScheduler
@@ -156,13 +155,9 @@ private fun MeloApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showFullPlayer by remember { mutableStateOf(false) }
     var vehicleMode by remember { mutableStateOf(false) }
-    var link by remember { mutableStateOf("") }
-    var title by remember { mutableStateOf("") }
+    val homeViewModel: HomeViewModel = viewModel()
+    val homeState by homeViewModel.uiState.collectAsState()
     var message by remember { mutableStateOf<String?>(null) }
-    var source by remember { mutableStateOf<MusicSource?>(null) }
-    var playlistTitle by remember { mutableStateOf<String?>(null) }
-    var playlistItems by remember { mutableStateOf<List<com.kaan.melo.download.YoutubePlaylistItem>>(emptyList()) }
-    var resolvingPlaylist by remember { mutableStateOf(false) }
     val playlists by libraryViewModel.playlists.collectAsState()
     var selectedLibrarySection by remember { mutableStateOf("Şarkılar") }
     var libraryQuery by remember { mutableStateOf("") }
@@ -337,49 +332,19 @@ private fun MeloApp() {
         } else when (selectedTab) {
             0 -> HomeScreen(
                 modifier = Modifier.padding(padding),
-                link = link,
-                onLinkChange = { link = it; message = null; source = null; playlistTitle = null; playlistItems = emptyList() },
-                title = title,
-                onTitleChange = { title = it },
-                onAnalyze = {
-                    source = LinkParser.parse(link)
-                    playlistTitle = null
-                    playlistItems = emptyList()
-                    if (source == MusicSource.YOUTUBE && com.kaan.melo.download.YoutubeAudioResolver.isPlaylistUrl(link)) {
-                        resolvingPlaylist = true
-                        message = "Oynatma listesi çözümleniyor..."
-                        coroutineScope.launch {
-                            try {
-                                val result = withContext(Dispatchers.IO) {
-                                    com.kaan.melo.download.YoutubeAudioResolver.resolvePlaylist(link.trim())
-                                }
-                                playlistTitle = result.title
-                                playlistItems = result.items
-                                message = if (result.items.isEmpty()) "Bu oynatma listesinde görüntülenebilir parça bulunamadı."
-                                    else "${result.items.size} parça listelendi. İndirme hakkına sahip olduğun parçaları tek tek seçebilirsin."
-                            } catch (error: Exception) {
-                                message = "Playlist çözümlenemedi: ${error.message ?: "YouTube geçici olarak yanıt vermedi."}"
-                            } finally {
-                                resolvingPlaylist = false
-                            }
-                        }
-                    } else {
-                        message = when (source) {
-                            null -> "Bu bağlantı tanınmadı. Doğrudan MP3, WAV, FLAC, M4A, OGG veya AAC dosyası deneyebilirsin."
-                            MusicSource.DIRECT -> "Doğrudan ses dosyası algılandı. İndirmeyi başlatabilirsin."
-                            MusicSource.YOUTUBE -> "YouTube videosu algılandı. Bağlantıyı çözümleyip işleme alabilirsin."
-                            else -> "${source!!.displayName} bağlantısı tanındı. Bu servis için doğrudan ses dosyası indirme desteği bulunmuyor."
-                        }
-                    }
-                },
-                playlistTitle = playlistTitle,
-                playlistItems = playlistItems,
-                resolvingPlaylist = resolvingPlaylist,
+                link = homeState.link,
+                onLinkChange = { homeViewModel.onLinkChanged(it); message = null },
+                title = homeState.title,
+                onTitleChange = homeViewModel::onTitleChanged,
+                onAnalyze = { homeViewModel.analyze { message = it } },
+                playlistTitle = homeState.playlistTitle,
+                playlistItems = homeState.playlistItems,
+                resolvingPlaylist = homeState.resolvingPlaylist,
                 onDownloadAllPlaylist = {
-                    playlistItems.forEach { track ->
+                    homeState.playlistItems.forEach { track ->
                         DownloadScheduler.enqueue(context, track.url, track.title, track.artist)
                     }
-                    message = "${playlistItems.size} parça indirme kuyruğuna eklendi."
+                    message = "${homeState.playlistItems.size} parça indirme kuyruğuna eklendi."
                     selectedTab = 1
                 },
                 onDownloadPlaylistTrack = { track ->
@@ -395,21 +360,21 @@ private fun MeloApp() {
                 onDownload = {
                     DownloadScheduler.enqueue(
                         context = context,
-                        url = link.trim(),
-                        title = if (source == MusicSource.YOUTUBE) "Bilinmeyen parça" else title.ifBlank { link.substringAfterLast('/').substringBefore('?').ifBlank { "Durka parçası" } }
+                        url = homeState.link.trim(),
+                        title = if (homeState.source == com.kaan.melo.core.links.MusicSource.YOUTUBE) "Bilinmeyen parça" else homeState.title.ifBlank { homeState.link.substringAfterLast('/').substringBefore('?').ifBlank { "Durka parçası" } }
                     )
                     message = "İndirme kuyruğa eklendi. Durumunu İndirmeler sekmesinden takip edebilirsin."
                     selectedTab = 1
                 },
                 onOpenSource = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link.trim())))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(homeState.link.trim())))
                     }.onFailure {
                         message = "Bağlantı açılamadı. İlgili uygulamanın yüklü olduğundan emin ol."
                     }
                 },
                 message = message,
-                source = source
+                source = homeState.source
             )
             1 -> DownloadsScreen(
                 Modifier.padding(padding),
