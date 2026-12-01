@@ -22,6 +22,7 @@ class LinkParserTest {
 
     @Test fun rejectsUnsupportedSchemesAndLookalikeHosts() {
         assertNull(LinkParser.parse("file:///storage/emulated/0/song.mp3"))
+        assertNull(LinkParser.parse("http://cdn.example.com/song.mp3"))
         assertNull(LinkParser.parse("javascript:alert(1)"))
         assertNull(LinkParser.parse("https://youtube.com.evil.example/watch?v=abc"))
         assertNull(LinkParser.parse("https://notspotify.com/track/abc"))
