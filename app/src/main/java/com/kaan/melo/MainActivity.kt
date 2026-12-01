@@ -482,9 +482,9 @@ private fun MeloApp(themeMode: String, onThemeModeChange: (String) -> Unit) {
                 jobs,
                 onCancel = { job -> downloadViewModel.cancel(job.id) },
                 onRetry = { job ->
-                    val url = job.inputData.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_URL)
-                    val title = job.inputData.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_TITLE)
-                    val artist = job.inputData.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_ARTIST)
+                    val url = job.progress.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_URL)
+                    val title = job.progress.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_TITLE)
+                    val artist = job.progress.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_ARTIST)
                     if (!url.isNullOrBlank() && !title.isNullOrBlank()) {
                         coroutineScope.launch {
                             runCatching { DownloadScheduler.enqueue(context, url, title, artist) }
