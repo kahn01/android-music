@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [DownloadedTrack::class, MusicPlaylist::class, PlaylistTrack::class],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class MeloDatabase : RoomDatabase() {
     abstract fun downloadedTrackDao(): DownloadedTrackDao
