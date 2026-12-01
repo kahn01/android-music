@@ -371,6 +371,9 @@ private fun MeloApp() {
                 isPlaying = isPlaying,
                 artworkUrl = currentTrack?.artworkUrl ?: player?.mediaMetadata?.artworkUri?.toString(),
                 audioSessionId = audioSessionId,
+                sleepTimerMinutes = playerUiState.sleepTimerMinutes,
+                onSetSleepTimer = playerViewModel::setSleepTimer,
+                onCancelSleepTimer = playerViewModel::cancelSleepTimer,
                 onBack = { showFullPlayer = false }
             )
         } else NavHost(navController = navController, startDestination = "home", modifier = Modifier.padding(padding)) {

@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.kaan.melo.data.LibraryRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +16,8 @@ import kotlinx.coroutines.launch
 
 data class PlayerUiState(
     val currentTrackId: Long? = null,
-    val isPlaying: Boolean = false
+    val isPlaying: Boolean = false,
+    val sleepTimerMinutes: Int = 0
 )
 
 class PlayerViewModel(private val repository: LibraryRepository) : ViewModel() {
@@ -22,6 +25,7 @@ class PlayerViewModel(private val repository: LibraryRepository) : ViewModel() {
     val uiState: StateFlow<PlayerUiState> = mutableState.asStateFlow()
 
     private var boundPlayer: Player? = null
+    private var sleepTimerJob: Job? = null
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             mutableState.update { it.copy(isPlaying = isPlaying) }
@@ -61,6 +65,22 @@ class PlayerViewModel(private val repository: LibraryRepository) : ViewModel() {
         mutableState.update { it.copy(currentTrackId = trackId) }
     }
 
+    fun setSleepTimer(minutes: Int) {
+        sleepTimerJob?.cancel()
+        val duration = minutes.coerceAtLeast(0)
+        mutableState.update { it.copy(sleepTimerMinutes = duration) }
+        if (duration > 0) {
+            sleepTimerJob = viewModelScope.launch {
+                delay(duration * 60_000L)
+                boundPlayer?.pause()
+                mutableState.update { it.copy(sleepTimerMinutes = 0, isPlaying = false) }
+                sleepTimerJob = null
+            }
+        }
+    }
+
+    fun cancelSleepTimer() = setSleepTimer(0)
+
     fun clearSelection() {
         mutableState.update { it.copy(currentTrackId = null, isPlaying = false) }
     }
@@ -68,6 +88,7 @@ class PlayerViewModel(private val repository: LibraryRepository) : ViewModel() {
     override fun onCleared() {
         boundPlayer?.removeListener(listener)
         boundPlayer = null
+        sleepTimerJob?.cancel()
         super.onCleared()
     }
 }
