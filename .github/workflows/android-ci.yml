@@ -19,6 +19,8 @@ jobs:
         run: ./gradlew --version
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest
       - name: Prepare release signing key
         env:
           DURKA_KEYSTORE_BASE64: ${{ secrets.DURKA_KEYSTORE_BASE64 }}
