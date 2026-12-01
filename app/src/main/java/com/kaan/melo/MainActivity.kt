@@ -488,10 +488,10 @@ private fun MeloApp(themeMode: String, onThemeModeChange: (String) -> Unit) {
                     if (!url.isNullOrBlank() && !title.isNullOrBlank()) {
                         coroutineScope.launch {
                             runCatching { DownloadScheduler.enqueue(context, url, title, artist) }
-                                .onFailure { message = "İndirme yeniden başlatılamadı." }
+                                .onFailure { settingsStatus = "İndirme yeniden başlatılamadı." }
                         }
                     } else {
-                        message = "Bu indirme için kaynak bilgisi bulunamadı."
+                        settingsStatus = "Bu indirme için kaynak bilgisi bulunamadı."
                     }
                 }
             ) }
