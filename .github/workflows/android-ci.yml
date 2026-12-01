@@ -18,16 +18,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Generate Gradle Wrapper bootstrap (temporary)
-        run: |
-          gradle wrapper --gradle-version 8.9
-          base64 -w0 gradle/wrapper/gradle-wrapper.jar | fold -w 4000 | sed 's/^/WRAPPER_B64:/'
-      - name: Verify Gradle installation
-        run: gradle --version
+      - name: Validate Gradle Wrapper
+        run: ./gradlew --version
       - name: Build debug APK
-        run: gradle :app:assembleDebug
+        run: ./gradlew :app:assembleDebug
       - name: Run unit tests
-        run: gradle :app:testDebugUnitTest
+        run: ./gradlew :app:testDebugUnitTest
       - name: Prepare release signing key
         env:
           DURKA_KEYSTORE_BASE64: ${{ secrets.DURKA_KEYSTORE_BASE64 }}
@@ -36,7 +32,7 @@ jobs:
             echo "$DURKA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/durka-release.jks"
           fi
       - name: Build release AAB
-        run: gradle :app:bundleRelease
+        run: ./gradlew :app:bundleRelease
         env:
           DURKA_STORE_FILE: ${{ runner.temp }}/durka-release.jks
           DURKA_STORE_PASSWORD: ${{ secrets.DURKA_STORE_PASSWORD }}

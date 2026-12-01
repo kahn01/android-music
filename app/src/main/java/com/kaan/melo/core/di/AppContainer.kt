@@ -10,5 +10,5 @@ import com.kaan.melo.data.local.MeloDatabase
  */
 class AppContainer(context: Context) {
     val database: MeloDatabase = MeloDatabase.get(context.applicationContext)
-    val workManager: WorkManager = WorkManager.getInstance(context.applicationContext)
+    val workManager: WorkManager by lazy { WorkManager.getInstance(context.applicationContext) }
 }

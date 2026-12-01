@@ -46,7 +46,7 @@ app/src/main/java/com/kaan/melo/
 
 ## Derleme
 
-JDK 17 kurulu olmalıdır. Wrapper, Gradle 8.9 dağıtımını otomatik indirir.
+JDK 17 kurulu olmalıdır. Gradle Wrapper, Gradle 8.9 dağıtımını otomatik indirir. Testleri çalıştırmak için `./gradlew :app:testDebugUnitTest` kullan.
 
 Linux/macOS:
 ```bash
