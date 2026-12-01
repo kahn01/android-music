@@ -13,6 +13,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val releaseStoreFile = System.getenv("DURKA_STORE_FILE")
     val releaseStorePassword = System.getenv("DURKA_STORE_PASSWORD")
@@ -40,6 +41,9 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -73,5 +77,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.github.teamnewpipe:NewPipeExtractor:0.27.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
