@@ -132,7 +132,8 @@ fun DownloadsScreen(
                                 Spacer(Modifier.width(3.dp))
                                 Text("Tekrar dene", fontSize = 12.sp)
                             }
-                        }\n                        if (!job.state.isFinished) {
+                        }
+                        if (!job.state.isFinished) {
                             TextButton(
                                 onClick = { onCancel(job) },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
