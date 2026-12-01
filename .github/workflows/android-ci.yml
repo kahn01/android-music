@@ -18,6 +18,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Generate Gradle Wrapper bootstrap (temporary)
+        run: |
+          gradle wrapper --gradle-version 8.9
+          base64 -w0 gradle/wrapper/gradle-wrapper.jar | fold -w 4000 | sed 's/^/WRAPPER_B64:/'
       - name: Verify Gradle installation
         run: gradle --version
       - name: Build debug APK
