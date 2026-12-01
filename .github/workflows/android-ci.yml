@@ -15,10 +15,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Validate Gradle Wrapper
-        run: ./gradlew --version
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify Gradle installation
+        run: gradle --version
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
+        run: gradle :app:assembleDebug
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
       - name: Prepare release signing key
@@ -29,7 +32,7 @@ jobs:
             echo "$DURKA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/durka-release.jks"
           fi
       - name: Build release AAB
-        run: ./gradlew :app:bundleRelease
+        run: gradle :app:bundleRelease
         env:
           DURKA_STORE_FILE: ${{ runner.temp }}/durka-release.jks
           DURKA_STORE_PASSWORD: ${{ secrets.DURKA_STORE_PASSWORD }}
