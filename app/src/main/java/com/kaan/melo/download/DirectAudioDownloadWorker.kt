@@ -173,7 +173,13 @@ class DirectAudioDownloadWorker(
         } catch (error: Exception) {
             Timber.e(error, "Download attempt failed; WorkManager will retry")
             runCatching {
-                setProgress(androidx.work.Data.Builder().putString("error", error.message ?: "Bilinmeyen indirme hatası").build())
+                setProgress(
+                    androidx.work.Data.Builder()
+                        .putString(KEY_TITLE, inputData.getString(KEY_TITLE))
+                        .putString(KEY_ARTIST, inputData.getString(KEY_ARTIST))
+                        .putString("error", error.message ?: "Bilinmeyen indirme hatası")
+                        .build()
+                )
             }
             runCatching { tempFile?.delete() }
             runCatching { finalTarget?.delete() }

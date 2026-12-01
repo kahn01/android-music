@@ -24,6 +24,7 @@ object LocalAudioImporter {
             val dao = database.downloadedTrackDao()
 
             uris.forEach { uri ->
+                var targetFile: File? = null
                 runCatching {
                     if (dao.findIdBySourceUrl(uri.toString()) != null) {
                         skipped++
@@ -55,9 +56,17 @@ object LocalAudioImporter {
                         ?: displayName.substringBeforeLast('.', displayName)
                     val artist = metadata.second?.takeIf(String::isNotBlank)
                     val mimeType = resolver.getType(uri) ?: "audio/*"
-                    val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
-                        ?: displayName.substringAfterLast('.', "mp3").takeIf { it.length in 2..5 }
-                        ?: "mp3"
+                    val extension = (
+                        MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+                            ?: displayName.substringAfterLast('.', "mp3").takeIf { it.length in 2..5 }
+                            ?: "mp3"
+                        ).lowercase()
+                    require(mimeType.startsWith("audio/") || extension in setOf("mp3", "wav", "flac", "m4a", "ogg", "aac")) {
+                        "Seçilen dosya desteklenen bir ses dosyası değil"
+                    }
+                    require(extension in setOf("mp3", "wav", "flac", "m4a", "ogg", "aac", "mp4", "opus", "webm")) {
+                        "Ses dosyası biçimi desteklenmiyor"
+                    }
                     val safeName = displayName.substringBeforeLast('.', displayName)
                         .replace(Regex("[^A-Za-z0-9._-]"), "_")
                         .take(72)
@@ -66,12 +75,21 @@ object LocalAudioImporter {
                         context.getExternalFilesDir(Environment.DIRECTORY_MUSIC),
                         "Imported"
                     ).apply { mkdirs() }
-                    val target = File(directory, "${safeName}_${System.currentTimeMillis()}.${extension}")
+                    val target = File(directory, "${safeName}_${System.nanoTime()}.${extension}")
+                    targetFile = target
                     val input = resolver.openInputStream(uri) ?: error("Dosya okunamadı")
-                    input.use { source -> target.outputStream().use { destination -> source.copyTo(destination) } }
-                    if (target.length() > 512L * 1024L * 1024L) {
-                        target.delete()
-                        error("Dosya boyutu 512 MB sınırını aşıyor")
+                    input.use { source ->
+                        target.outputStream().use { destination ->
+                            val buffer = ByteArray(64 * 1024)
+                            var totalBytes = 0L
+                            while (true) {
+                                val count = source.read(buffer)
+                                if (count < 0) break
+                                totalBytes += count
+                                if (totalBytes > 512L * 1024L * 1024L) error("Dosya boyutu 512 MB sınırını aşıyor")
+                                destination.write(buffer, 0, count)
+                            }
+                        }
                     }
 
                     runCatching {
@@ -89,7 +107,10 @@ object LocalAudioImporter {
                         throw it
                     }
                     imported++
-                }.onFailure { failed++ }
+                }.onFailure {
+                    targetFile?.delete()
+                    failed++
+                }
             }
             LocalImportSummary(imported, skipped, failed)
         }
