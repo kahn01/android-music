@@ -466,7 +466,20 @@ private fun MeloApp() {
             composable("downloads") { DownloadsScreen(
                 Modifier.fillMaxSize(),
                 jobs,
-                onCancel = { job -> downloadViewModel.cancel(job.id) }
+                onCancel = { job -> downloadViewModel.cancel(job.id) },
+                onRetry = { job ->
+                    val url = job.inputData.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_URL)
+                    val title = job.inputData.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_TITLE)
+                    val artist = job.inputData.getString(com.kaan.melo.download.DirectAudioDownloadWorker.KEY_ARTIST)
+                    if (!url.isNullOrBlank() && !title.isNullOrBlank()) {
+                        coroutineScope.launch {
+                            runCatching { DownloadScheduler.enqueue(context, url, title, artist) }
+                                .onFailure { message = "İndirme yeniden başlatılamadı." }
+                        }
+                    } else {
+                        message = "Bu indirme için kaynak bilgisi bulunamadı."
+                    }
+                }
             ) }
             composable("library") { LibraryScreen(
                 modifier = Modifier.fillMaxSize(),
