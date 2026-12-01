@@ -37,14 +37,18 @@ object DownloadScheduler {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
 
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(url.trim().toByteArray(Charsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(byte) }
-
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "durka-download-$digest",
+            uniqueWorkName(url),
             ExistingWorkPolicy.KEEP,
             request
         )
+    }
+
+    /** Stable, deterministic unique-work key. Kept pure so it can be unit tested. */
+    internal fun uniqueWorkName(url: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(url.trim().toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        return "durka-download-$digest"
     }
 }
