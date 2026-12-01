@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.core.content.ContextCompat
@@ -51,6 +50,8 @@ import com.kaan.melo.feature.library.LibraryViewModel
 import com.kaan.melo.feature.library.LibraryViewModelFactory
 import com.kaan.melo.feature.downloads.DownloadViewModel
 import com.kaan.melo.feature.downloads.DownloadViewModelFactory
+import com.kaan.melo.player.PlayerViewModel
+import com.kaan.melo.player.PlayerViewModelFactory
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kaan.melo.data.ArtworkResolver
 import com.kaan.melo.data.LibraryBackup
@@ -142,6 +143,12 @@ private fun MeloApp() {
         factory = remember(database) { LibraryViewModelFactory(LibraryRepository(database)) }
     )
     val tracks by libraryViewModel.tracks.collectAsState()
+    val playerViewModel: PlayerViewModel = viewModel(
+        factory = remember(database) { PlayerViewModelFactory(LibraryRepository(database)) }
+    )
+    val playerUiState by playerViewModel.uiState.collectAsState()
+    val playingTrackId = playerUiState.currentTrackId
+    val isPlaying = playerUiState.isPlaying
     val downloadViewModel: DownloadViewModel = viewModel(
         factory = remember(appContainer) { DownloadViewModelFactory(appContainer.workManager) }
     )
@@ -153,8 +160,6 @@ private fun MeloApp() {
     var title by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var source by remember { mutableStateOf<MusicSource?>(null) }
-    var playingTrackId by remember { mutableStateOf<Long?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
     var playlistTitle by remember { mutableStateOf<String?>(null) }
     var playlistItems by remember { mutableStateOf<List<com.kaan.melo.download.YoutubePlaylistItem>>(emptyList()) }
     var resolvingPlaylist by remember { mutableStateOf(false) }
@@ -184,23 +189,9 @@ private fun MeloApp() {
             }
     }
 
-    DisposableEffect(player) {
-        val activePlayer = player
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                val id = mediaItem?.mediaId?.toLongOrNull() ?: return
-                playingTrackId = id
-                coroutineScope.launch {
-                    runCatching { database.downloadedTrackDao().recordPlay(id, System.currentTimeMillis()) }
-                }
-            }
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) isPlaying = false
-            }
-        }
-        activePlayer?.addListener(listener)
-        onDispose { activePlayer?.removeListener(listener) }
+    DisposableEffect(player, playerViewModel) {
+        playerViewModel.bind(player)
+        onDispose { playerViewModel.bind(null) }
     }
 
     LaunchedEffect(Unit) {
@@ -222,7 +213,7 @@ private fun MeloApp() {
         if (playingTrackId == track.id) {
             if (activePlayer.isPlaying) activePlayer.pause() else activePlayer.play()
         } else {
-            playingTrackId = track.id
+            playerViewModel.selectTrack(track.id)
             val playableTracks = tracks.filter { File(it.localPath).isFile }
             if (playableTracks.isEmpty()) {
                 message = "Çalınabilir müzik dosyası bulunamadı."

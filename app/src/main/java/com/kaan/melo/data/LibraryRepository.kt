@@ -11,4 +11,6 @@ class LibraryRepository(database: MeloDatabase) {
 
     fun observeTracks(): Flow<List<DownloadedTrack>> = trackDao.observeAll()
     fun observePlaylists(): Flow<List<MusicPlaylist>> = playlistDao.observePlaylists()
+
+    suspend fun recordPlay(trackId: Long, playedAt: Long) = trackDao.recordPlay(trackId, playedAt)
 }
