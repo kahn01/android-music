@@ -557,7 +557,9 @@ private fun MeloApp(themeMode: String, onThemeModeChange: (String) -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 statusMessage = settingsStatus,
                 onExportBackup = { exportBackupLauncher.launch("durka-yedek.json") },
-                onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/json")) }
+                onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/json")) },
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange
             ) }
         }
     }
