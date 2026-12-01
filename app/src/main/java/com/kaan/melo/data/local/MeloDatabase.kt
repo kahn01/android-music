@@ -32,6 +32,8 @@ abstract class MeloDatabase : RoomDatabase() {
             }
         }
 
+        internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+
         @Volatile private var instance: MeloDatabase? = null
 
         fun get(context: Context): MeloDatabase = instance ?: synchronized(this) {
@@ -39,7 +41,7 @@ abstract class MeloDatabase : RoomDatabase() {
                 context.applicationContext,
                 MeloDatabase::class.java,
                 "melo-library.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+            ).addMigrations(*ALL_MIGRATIONS).build().also { instance = it }
         }
     }
 }
