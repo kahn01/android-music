@@ -98,20 +98,34 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MeloTheme(content: @Composable () -> Unit) {
+private fun MeloTheme(themeMode: String, content: @Composable () -> Unit) {
+    val dark = themeMode == "dark" || themeMode == "amoled" || isSystemInDarkTheme()
+    Background = when {
+        themeMode == "amoled" -> Color.Black
+        dark -> Color(0xFF09090F)
+        else -> Color(0xFFF5F5F8)
+    }
+    SurfaceDark = when {
+        themeMode == "amoled" -> Color(0xFF09090F)
+        dark -> Color(0xFF171722)
+        else -> Color.White
+    }
+    Accent = if (dark) Color(0xFF9B7BFF) else Color(0xFF6542B8)
+    Muted = if (dark) Color(0xFF9291A3) else Color(0xFF666675)
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            background = Background,
-            surface = SurfaceDark,
-            primary = Accent,
+        colorScheme = if (dark) darkColorScheme(
+            background = Background, surface = SurfaceDark, primary = Accent,
             secondary = Color(0xFFC4B4FF)
+        ) else lightColorScheme(
+            background = Background, surface = SurfaceDark, primary = Accent,
+            secondary = Color(0xFF8062CC)
         ),
         content = content
     )
 }
 
 @Composable
-private fun MeloApp() {
+private fun MeloApp(themeMode: String, onThemeModeChange: (String) -> Unit) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val appContainer = remember { (context.applicationContext as DurkaApplication).container }
