@@ -30,6 +30,7 @@ class DirectAudioDownloadWorker(
         setProgress(
             androidx.work.Data.Builder()
                 .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                 .putString(KEY_ARTIST, artist)
                 .putInt(KEY_PROGRESS, 0)
                 .build()
@@ -45,6 +46,7 @@ class DirectAudioDownloadWorker(
                 setProgress(
                     androidx.work.Data.Builder()
                         .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                         .putString(KEY_ARTIST, artist)
                         .putInt(KEY_PROGRESS, 0)
                         .build()
@@ -125,6 +127,7 @@ class DirectAudioDownloadWorker(
                                 setProgress(
                                     androidx.work.Data.Builder()
                                         .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                                         .putString(KEY_ARTIST, artist)
                                         .putInt(KEY_PROGRESS, progress)
                                         .build()
@@ -160,6 +163,7 @@ class DirectAudioDownloadWorker(
             setProgress(
                 androidx.work.Data.Builder()
                     .putString(KEY_TITLE, title)
+                .putString(KEY_URL, sourceUrl)
                     .putString(KEY_ARTIST, artist)
                     .putInt(KEY_PROGRESS, 100)
                     .build()
@@ -176,6 +180,7 @@ class DirectAudioDownloadWorker(
                 setProgress(
                     androidx.work.Data.Builder()
                         .putString(KEY_TITLE, inputData.getString(KEY_TITLE))
+                        .putString(KEY_URL, sourceUrl)
                         .putString(KEY_ARTIST, inputData.getString(KEY_ARTIST))
                         .putString("error", error.message ?: "Bilinmeyen indirme hatası")
                         .build()
