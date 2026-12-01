@@ -90,7 +90,8 @@ private fun MeloTheme(content: @Composable () -> Unit) {
 private fun MeloApp() {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val database = remember { MeloDatabase.get(context) }
+    val appContainer = remember { (context.applicationContext as DurkaApplication).container }
+    val database = remember { appContainer.database }
     var settingsStatus by remember { mutableStateOf<String?>(null) }
     var audioSessionId by remember { mutableIntStateOf(context.getSharedPreferences("durka_settings", android.content.Context.MODE_PRIVATE).getInt("audio_session_id", 0)) }
     val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -132,7 +133,7 @@ private fun MeloApp() {
         onDispose { MediaController.releaseFuture(controllerFuture) }
     }
     val tracks by database.downloadedTrackDao().observeAll().collectAsState(initial = emptyList())
-    val jobs by WorkManager.getInstance(context)
+    val jobs by appContainer.workManager
         .getWorkInfosByTagLiveData(DownloadScheduler.TAG_DOWNLOAD)
         .observeAsState(initial = emptyList())
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -193,7 +194,7 @@ private fun MeloApp() {
     }
 
     LaunchedEffect(Unit) {
-        runCatching { WorkManager.getInstance(context).pruneWork() }
+        runCatching { appContainer.workManager.pruneWork() }
     }
 
     fun playTrack(track: DownloadedTrack) {
@@ -412,7 +413,7 @@ private fun MeloApp() {
             1 -> DownloadsScreen(
                 Modifier.padding(padding),
                 jobs,
-                onCancel = { job -> WorkManager.getInstance(context).cancelWorkById(job.id) }
+                onCancel = { job -> appContainer.workManager.cancelWorkById(job.id) }
             )
             2 -> LibraryScreen(
                 modifier = Modifier.padding(padding),
