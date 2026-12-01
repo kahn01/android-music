@@ -45,6 +45,13 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.core.content.ContextCompat
 import androidx.core.app.ActivityCompat
+import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import android.app.Activity
+import android.widget.Toast
+import com.kaan.melo.data.LocalAudioImporter
 import com.kaan.melo.data.LibraryRepository
 import com.kaan.melo.feature.library.LibraryViewModel
 import com.kaan.melo.feature.library.LibraryViewModelFactory
@@ -102,6 +109,22 @@ private fun MeloApp() {
     val appContainer = remember { (context.applicationContext as DurkaApplication).container }
     val database = remember { appContainer.database }
     var settingsStatus by remember { mutableStateOf<String?>(null) }
+    val importAudioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) coroutineScope.launch {
+            runCatching { LocalAudioImporter.import(context, database, uris) }
+                .onSuccess { result ->
+                    Toast.makeText(
+                        context,
+                        "${result.imported} eklendi, ${result.skipped} zaten vardı, ${result.failed} başarısız",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                .onFailure {
+                    Toast.makeText(context, "Dosyalar içe aktarılamadı.", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
+
     var audioSessionId by remember { mutableIntStateOf(context.getSharedPreferences("durka_settings", android.content.Context.MODE_PRIVATE).getInt("audio_session_id", 0)) }
     val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) coroutineScope.launch {
@@ -162,6 +185,16 @@ private fun MeloApp() {
     var vehicleMode by remember { mutableStateOf(false) }
     val homeViewModel: HomeViewModel = viewModel()
     val homeState by homeViewModel.uiState.collectAsState()
+    LaunchedEffect(vehicleMode) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        if (vehicleMode) {
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            bars.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
     var message by remember { mutableStateOf<String?>(null) }
     val playlists by libraryViewModel.playlists.collectAsState()
     var selectedLibrarySection by remember { mutableStateOf("Şarkılar") }
@@ -414,6 +447,21 @@ private fun MeloApp() {
                     if (selectedPlaylistId == id) selectedPlaylistId = null
                 },
                 onPlay = ::playTrack,
+                onImportLocalFiles = { importAudioLauncher.launch(arrayOf("audio/*")) },
+                onShare = { track ->
+                    runCatching {
+                        val file = File(track.localPath)
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = track.mimeType
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Şarkıyı paylaş"))
+                    }.onFailure {
+                        Toast.makeText(context, "Şarkı paylaşılamadı.", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onBulkDelete = { ids ->
                     if (ids.isNotEmpty()) {
                         val selected = tracks.filter { it.id in ids }
