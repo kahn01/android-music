@@ -122,7 +122,7 @@ fun DownloadsScreen(
                                 Text("$progress%", color = Muted, fontSize = 10.sp)
                             }
                         }
-                        if (!job.state.isFinished) {
+                        if (job.state == WorkInfo.State.FAILED) {\n                            TextButton(onClick = { onRetry(job) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {\n                                Icon(Icons.Default.Refresh, contentDescription = "Yeniden dene", modifier = Modifier.size(17.dp))\n                                Spacer(Modifier.width(3.dp))\n                                Text("Tekrar dene", fontSize = 12.sp)\n                            }\n                        }\n                        if (!job.state.isFinished) {
                             TextButton(
                                 onClick = { onCancel(job) },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
