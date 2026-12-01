@@ -62,8 +62,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
 import com.kaan.melo.data.local.DownloadedTrack
 import com.kaan.melo.data.local.MeloDatabase
 import com.kaan.melo.download.DownloadScheduler
@@ -342,9 +340,9 @@ private fun MeloApp() {
                 audioSessionId = audioSessionId,
                 onBack = { showFullPlayer = false }
             )
-        } else NavHost(navController = navController, startDestination = "home", modifier = Modifier.fillMaxSize()) {
+        } else NavHost(navController = navController, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") { HomeScreen(
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 link = homeState.link,
                 onLinkChange = { homeViewModel.onLinkChanged(it); message = null },
                 title = homeState.title,
@@ -395,7 +393,7 @@ private fun MeloApp() {
                 onCancel = { job -> downloadViewModel.cancel(job.id) }
             ) }
             composable("library") { LibraryScreen(
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 tracks = tracks,
                 playingTrackId = playingTrackId,
                 isPlaying = isPlaying,
@@ -450,7 +448,7 @@ private fun MeloApp() {
                 }
             ) }
             composable("settings") { SettingsScreen(
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 statusMessage = settingsStatus,
                 onExportBackup = { exportBackupLauncher.launch("durka-yedek.json") },
                 onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/json")) }
